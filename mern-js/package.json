@@ -1,0 +1,16 @@
+{
+  "name": "swar-studio-simple-js",
+  "version": "1.0.0",
+  "description": "Simple HTML, CSS, JavaScript + Node.js/Express Hindi male voiceover studio powered by Gemini Text-to-Speech.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2"
+  }
+}

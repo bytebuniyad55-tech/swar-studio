@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Swar Studio — Hindi Voiceover Generator</title>
+    <meta
+      name="description"
+      content="Simple HTML, CSS, JavaScript + Node/Express Indian male Hindi voiceover studio powered by Gemini Text-to-Speech."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button id="brandBtn" class="brand" type="button">Swar Studio</button>
+
+        <nav class="nav" aria-label="Studio views">
+          <button class="nav-link active" data-view="studio" type="button">Studio</button>
+          <button class="nav-link" data-view="segments" type="button">Segments</button>
+          <button class="nav-link" data-view="takes" type="button" id="takesNavBtn">Takes</button>
+        </nav>
+
+        <button id="headerGenerateBtn" class="btn btn-primary btn-sm" type="button">
+          Generate Voiceover
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="page-head">
+        <h1>CODING BYTES — Idempotency Keys</h1>
+        <p class="meta-line" id="metaLine">
+          Indian Male Hindi Voiceover · 0 words · ~0s est. · Rohan (Charon)
+        </p>
+      </section>
+
+      <div id="errorBanner" class="error-banner hidden" role="alert">
+        <span id="errorText"></span>
+        <button id="dismissErrorBtn" class="text-btn" type="button">Dismiss</button>
+      </div>
+
+      <div class="studio-grid">
+        <!-- Left column -->
+        <div class="main-col">
+          <!-- Waveform deck -->
+          <section class="card" aria-label="Audio master deck">
+            <audio id="masterAudio" preload="metadata"></audio>
+
+            <div class="deck-head">
+              <div>
+                <h2 id="deckTitle" class="card-title">Master Audio Output</h2>
+                <p id="deckMeta" class="muted-xs">
+                  Ready to render a 24 kHz mono WAV take from your script.
+                </p>
+              </div>
+              <div class="timecode" id="timecode">00:00.0 / 00:00.0</div>
+            </div>
+
+            <div class="waveform-wrap">
+              <div id="waveLoading" class="wave-loading hidden">
+                <div class="spinner"></div>
+                <span>Synthesizing Indian male voiceover</span>
+                <small id="waveElapsed" class="muted-xs">0s elapsed</small>
+              </div>
+              <canvas id="waveformCanvas" height="84"></canvas>
+            </div>
+
+            <div class="transport">
+              <div class="transport-left">
+                <button id="playOrGenerateBtn" class="btn btn-primary" type="button">
+                  Generate &amp; Play
+                </button>
+                <button id="restartBtn" class="btn btn-ghost btn-icon" type="button" disabled title="Restart playback">
+                  ↺
+                </button>
+              </div>
+
+              <div class="transport-right">
+                <div class="segmented" id="speedControls" role="group" aria-label="Playback speed">
+                  <button data-speed="0.85" class="seg-btn mono" type="button">0.85x</button>
+                  <button data-speed="1" class="seg-btn mono active" type="button">1x</button>
+                  <button data-speed="1.15" class="seg-btn mono" type="button">1.15x</button>
+                  <button data-speed="1.25" class="seg-btn mono" type="button">1.25x</button>
+                </div>
+
+                <button id="downloadBtn" class="btn btn-secondary" type="button" disabled>
+                  Download WAV
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Studio Script View -->
+          <section id="viewStudio" class="card">
+            <div class="section-head">
+              <div>
+                <h2 class="card-title">Narration Script</h2>
+                <p class="muted-xs">
+                  Edit directly or convert to Devanagari script for sharper Hindi pronunciation.
+                </p>
+              </div>
+              <div class="toolbar">
+                <button id="devanagariBtn" class="btn btn-secondary btn-xs" type="button">
+                  Devanagari Hindi
+                </button>
+                <button id="tightenBtn" class="btn btn-secondary btn-xs" type="button">
+                  Tighten for 60s
+                </button>
+                <button id="copyBtn" class="btn btn-ghost btn-xs" type="button">Copy</button>
+                <button id="resetBtn" class="btn btn-ghost btn-xs hidden" type="button">Reset</button>
+              </div>
+            </div>
+
+            <textarea
+              id="scriptEditor"
+              class="script-area"
+              rows="18"
+              spellcheck="false"
+              aria-label="Voiceover script"
+            ></textarea>
+
+            <div class="script-foot">
+              <span id="charCount" class="muted-xs mono">0 / 8,000 characters</span>
+              <button id="jumpSegmentsBtn" class="text-link" type="button">
+                Split into editable beats
+              </button>
+            </div>
+          </section>
+
+          <!-- Segments View -->
+          <section id="viewSegments" class="card hidden">
+            <audio id="segmentAudio"></audio>
+            <div class="section-head">
+              <div>
+                <h2 class="card-title">Beat-by-Beat Studio</h2>
+                <p class="muted-xs">
+                  Render individual sections and stitch them into one master WAV file.
+                </p>
+              </div>
+              <div class="toolbar">
+                <label class="muted-xs" for="pauseSelect">Beat pause</label>
+                <select id="pauseSelect" class="select-sm mono">
+                  <option value="180">180 ms</option>
+                  <option value="280" selected>280 ms</option>
+                  <option value="400">400 ms</option>
+                  <option value="600">600 ms</option>
+                </select>
+                <button id="renderAllBtn" class="btn btn-primary btn-xs" type="button">
+                  Render All &amp; Stitch
+                </button>
+              </div>
+            </div>
+
+            <div id="segmentsList" class="divide-list"></div>
+          </section>
+
+          <!-- Takes View -->
+          <section id="viewTakes" class="card hidden">
+            <div class="section-head">
+              <div>
+                <h2 class="card-title">Session Takes</h2>
+                <p class="muted-xs">
+                  Compare voices generated in this session and download your favorite WAV.
+                </p>
+              </div>
+              <span id="takesCount" class="muted-xs mono">0 takes</span>
+            </div>
+
+            <div id="takesList" class="divide-list"></div>
+          </section>
+        </div>
+
+        <!-- Right control rail -->
+        <aside class="card side-col">
+          <div class="control-block">
+            <div class="control-head">
+              <h2 class="card-title">Narrator Voice</h2>
+              <span class="muted-xs">Indian Male</span>
+            </div>
+            <div id="voiceList" class="voice-list"></div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="control-block">
+            <div class="control-head">
+              <h2 class="card-title">Delivery Tone</h2>
+              <span class="muted-xs">Direction</span>
+            </div>
+            <div id="styleGrid" class="segmented grid-2"></div>
+            <label class="field-label" for="directionInput">Voice direction notes</label>
+            <textarea
+              id="directionInput"
+              class="direction-area"
+              rows="3"
+              placeholder="Describe accent, pacing, pauses, and emphasis..."
+            ></textarea>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="control-block">
+            <span class="field-label top-zero">Locale Accent</span>
+            <div id="localeGrid" class="segmented grid-2">
+              <button data-lang="hi-IN" class="seg-btn active" type="button">Hindi (India)</button>
+              <button data-lang="en-IN" class="seg-btn" type="button">Indian English</button>
+            </div>
+
+            <span class="field-label">Speech Engine</span>
+            <div id="modelList" class="model-list">
+              <button data-model="gemini-3.8-flash-tts" class="model-card active" type="button">
+                <div class="model-card-top">
+                  <strong>Studio Expressive</strong>
+                  <span class="mono muted-xs">Selected</span>
+                </div>
+                <p class="muted-xs">Best nuance, pauses, and custom Indian male direction</p>
+              </button>
+              <button data-model="gemini-3.8-flash-lite-tts" class="model-card" type="button">
+                <div class="model-card-top">
+                  <strong>Fast Draft</strong>
+                  <span class="mono muted-xs"></span>
+                </div>
+                <p class="muted-xs">Quicker turnaround for rapid script checks</p>
+              </button>
+            </div>
+          </div>
+
+          <button id="sideGenerateBtn" class="btn btn-primary btn-full" type="button">
+            Generate Full Voiceover
+          </button>
+        </aside>
+      </div>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
